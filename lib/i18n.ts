@@ -20,7 +20,7 @@ const en = {
     processAll: (count: number) => `Process all (${count} images)`,
     processOne: "Process image",
     cropHint:
-      "Drag on the image to select an area. Each image keeps its own selection when you switch thumbnails.",
+      "Drag the corners or edges of the frame to select an area. Each image keeps its own selection when you switch thumbnails.",
     compressHint:
       "Keeps the pixel dimensions and reduces the file size via output format and quality.",
     processFailed: "Processing failed",
@@ -97,7 +97,7 @@ const ja: Dict = {
     processAll: (count) => `すべて処理する（${count}枚）`,
     processOne: "画像を処理する",
     cropHint:
-      "左の画像をドラッグして範囲を指定してください。サムネイルで画像を切り替えると、それぞれの範囲が保存されます。",
+      "左の画像の枠の角や辺をドラッグして範囲を指定してください。サムネイルで画像を切り替えると、それぞれの範囲が保存されます。",
     compressHint:
       "サイズ（ピクセル数）はそのまま、出力形式と品質でファイル容量を軽くします。",
     processFailed: "処理に失敗しました",
