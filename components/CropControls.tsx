@@ -30,7 +30,8 @@ function defaultCrop(
   naturalHeight: number,
 ): PercentCrop {
   if (aspect === undefined) {
-    return { unit: "%", x: 10, y: 10, width: 80, height: 80 };
+    // 未表示の画像は全体が出力されるため、表示しただけで結果が変わらないよう全体を既定にする
+    return { unit: "%", x: 0, y: 0, width: 100, height: 100 };
   }
   // 表示画像はアスペクト比を維持してフィットされる前提。
   // 切り抜き枠のピクセルアスペクト = (widthPct × naturalWidth) / (heightPct × naturalHeight)
