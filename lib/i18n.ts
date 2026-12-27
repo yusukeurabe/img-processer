@@ -7,18 +7,23 @@ const en = {
   meta: {
     title: "Image Crop & Compress",
     description:
-      "Resize, crop, and compress images entirely in your browser — nothing is uploaded.",
+      "Resize, crop, and compress images and compress videos entirely in your browser — nothing is uploaded.",
   },
   app: {
     title: "Image Crop & Compress",
-    tagline: "Runs entirely in your browser. Your images are never uploaded.",
+    tagline: "Runs entirely in your browser. Your images and videos are never uploaded.",
     clearAll: "Clear all",
     loadFailed: (names: string) => `Could not load: ${names}`,
+    videoLoadHint:
+      "This browser may not support the video's format. Try the latest Chrome, Edge, or Safari.",
     preview: "Preview",
     processing: (current: number, total: number) =>
       `Processing… (${current}/${total})`,
-    processAll: (count: number) => `Process all (${count} images)`,
-    processOne: "Process image",
+    processAll: (count: number) => `Process all (${count} files)`,
+    processOne: "Process file",
+    cancel: "Cancel",
+    imageSettings: "Image settings",
+    selectImage: "Select an image thumbnail to edit its settings.",
     cropHint:
       "Drag the corners or edges of the frame to select an area. Each image keeps its own selection when you switch thumbnails.",
     compressHint:
@@ -26,13 +31,13 @@ const en = {
     processFailed: "Processing failed",
   },
   dropzone: {
-    onlyImages: "Please select image files",
-    title: "Click to choose images, or drag & drop (multiple allowed)",
-    subtitle: "Image files such as JPEG / PNG / WebP",
+    onlyMedia: "Please select image or video files",
+    title: "Click to choose images or videos, or drag & drop (multiple allowed)",
+    subtitle: "Images such as JPEG / PNG / WebP, videos such as MP4 / MOV / WebM",
   },
   thumbnails: {
     remove: (name: string) => `Remove ${name}`,
-    add: "Add images",
+    add: "Add files",
   },
   modes: {
     resize: { label: "Resize", description: "Scale to exact dimensions" },
@@ -74,8 +79,30 @@ const en = {
     download: "Download",
     zipAll: "Download all as ZIP",
     zipping: "Creating ZIP…",
-    zipFailed: "Failed to create the ZIP. Try again with fewer images.",
+    zipFailed: "Failed to create the ZIP. Try again with fewer files, or download them individually.",
     missedTarget: "Could not reach the target size",
+    missedVideoTarget:
+      "Could not reach the target size. Try a larger target.",
+    notSmaller:
+      "The original is already well compressed, so this did not make it smaller. Lower the resolution to reduce it further.",
+    audioDropped: "The audio could not be included in the output.",
+  },
+  video: {
+    title: "Video settings",
+    hint: "Compresses to MP4 (H.264). Long or high-resolution videos can take several minutes. Keep this tab open.",
+    resolution: "Maximum resolution (short side)",
+    original: "Original",
+    quality: "Quality",
+    qualities: { high: "High", balanced: "Balanced", small: "Smallest" },
+    targetPlaceholder: "e.g. 25",
+    targetUnit: "MB or less",
+    targetNote:
+      "Leave blank to use the quality setting. The resolution is lowered automatically when needed to reach the target.",
+    errors: {
+      undecodable: "This browser cannot read the video's format.",
+      unencodable:
+        "This browser cannot create MP4 (H.264) at this size. Lower the resolution or try the latest Chrome, Edge, or Safari.",
+    },
   },
 };
 
@@ -85,17 +112,22 @@ const ja: Dict = {
   meta: {
     title: "画像トリミング・圧縮",
     description:
-      "ブラウザだけで画像のリサイズ・切り抜き・圧縮ができるツール",
+      "ブラウザだけで画像のリサイズ・切り抜き・圧縮と、動画の圧縮ができるツール",
   },
   app: {
     title: "画像トリミング・圧縮",
-    tagline: "ブラウザだけで動きます。画像はサーバーに送信されません。",
+    tagline: "ブラウザだけで動きます。画像や動画はサーバーに送信されません。",
     clearAll: "すべてクリア",
     loadFailed: (names) => `読み込めなかったファイル: ${names}`,
+    videoLoadHint:
+      "動画の形式がこのブラウザに対応していない可能性があります。最新のChrome・Edge・Safariでお試しください。",
     preview: "プレビュー",
     processing: (current, total) => `処理中… (${current}/${total})`,
-    processAll: (count) => `すべて処理する（${count}枚）`,
-    processOne: "画像を処理する",
+    processAll: (count) => `すべて処理する（${count}件）`,
+    processOne: "処理する",
+    cancel: "中止",
+    imageSettings: "画像の設定",
+    selectImage: "画像のサムネイルを選ぶと、個別に設定できます。",
     cropHint:
       "左の画像の枠の角や辺をドラッグして範囲を指定してください。サムネイルで画像を切り替えると、それぞれの範囲が保存されます。",
     compressHint:
@@ -103,13 +135,13 @@ const ja: Dict = {
     processFailed: "処理に失敗しました",
   },
   dropzone: {
-    onlyImages: "画像ファイルを選択してください",
-    title: "クリックして画像を選択 または ドラッグ&ドロップ（複数可）",
-    subtitle: "JPEG / PNG / WebP などの画像ファイル",
+    onlyMedia: "画像または動画のファイルを選択してください",
+    title: "クリックして画像・動画を選択 または ドラッグ&ドロップ（複数可）",
+    subtitle: "JPEG / PNG / WebP などの画像、MP4 / MOV / WebM などの動画",
   },
   thumbnails: {
     remove: (name) => `${name} を削除`,
-    add: "画像を追加",
+    add: "ファイルを追加",
   },
   modes: {
     resize: { label: "リサイズ", description: "縦横ピクセル数に縮小/拡大" },
@@ -152,8 +184,29 @@ const ja: Dict = {
     download: "ダウンロード",
     zipAll: "ZIPでまとめてダウンロード",
     zipping: "ZIP作成中…",
-    zipFailed: "ZIPの作成に失敗しました。枚数を減らして再度お試しください。",
+    zipFailed: "ZIPの作成に失敗しました。件数を減らすか、個別にダウンロードしてください。",
     missedTarget: "目標サイズに届きませんでした",
+    missedVideoTarget:
+      "目標サイズに届きませんでした。目標を大きくしてください。",
+    notSmaller: "元の動画が十分に圧縮されているため、小さくなりませんでした。さらに減らすには解像度を下げてください。",
+    audioDropped: "音声を出力に含められませんでした。",
+  },
+  video: {
+    title: "動画の設定",
+    hint: "MP4（H.264）に圧縮します。長い動画や高解像度の動画は数分以上かかることがあります。タブは開いたままにしてください。",
+    resolution: "解像度の上限（短い辺）",
+    original: "元のまま",
+    quality: "画質",
+    qualities: { high: "高画質", balanced: "標準", small: "容量優先" },
+    targetPlaceholder: "例: 25",
+    targetUnit: "MB 以下",
+    targetNote:
+      "空欄なら画質の設定を使います。目標に収めるため、必要に応じて解像度も自動で下げます。",
+    errors: {
+      undecodable: "この動画の形式は、このブラウザでは読み込めません。",
+      unencodable:
+        "このブラウザでは、この大きさのMP4（H.264）を作成できません。解像度を下げるか、最新のChrome・Edge・Safariでお試しください。",
+    },
   },
 };
 
