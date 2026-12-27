@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { unzipSync } from "fflate";
 import { processImage } from "../.next/cloud-tests/imageProcessor.js";
+import {
+  bitrateForQuality,
+  dimensionsForBitrate,
+  outputDimensions,
+  retryBitrate,
+  videoBitrateForTarget,
+} from "../.next/cloud-tests/videoPlan.js";
 import { buildZip, uniqueNames } from "../.next/cloud-tests/zip.js";
 
 const source = { bitmap: { width: 120, height: 80 } };
@@ -79,4 +86,42 @@ test("同名の日本語ファイルをZIPにまとめても両方の内容が�
   assert.deepEqual(Object.keys(entries).sort(), ["画像.png", "画像_2.png"]);
   assert.deepEqual(entries["画像.png"], data[0]);
   assert.deepEqual(entries["画像_2.png"], data[1]);
+});
+
+test("動画の解像度は短辺で制限し、拡大せず偶数にする", () => {
+  assert.deepEqual(outputDimensions(3840, 2160, 1080), { width: 1920, height: 1080 });
+  assert.deepEqual(outputDimensions(1080, 1920, 720), { width: 720, height: 1280 });
+  assert.deepEqual(outputDimensions(640, 360, 1080), { width: 640, height: 360 });
+  assert.deepEqual(outputDimensions(853, 481, null), { width: 854, height: 482 });
+});
+
+test("動画のビットレートは画質順に下がり、元動画を超えない", () => {
+  const base = { width: 1920, height: 1080, frameRate: 30 };
+  for (const sourceVideoBitrate of [50_000_000, 1_000_000]) {
+    const [high, balanced, small] = ["high", "balanced", "small"].map(
+      quality => bitrateForQuality({ ...base, sourceVideoBitrate, quality }),
+    );
+    assert.ok(sourceVideoBitrate > high && high > balanced && balanced > small);
+  }
+});
+
+test("目標サイズから逆算したビットレートは音声込みで目標に収まる", () => {
+  const targetBytes = 25 * 1024 * 1024;
+  const video = videoBitrateForTarget(targetBytes, 60, 128_000);
+  const total = ((video + 128_000) * 60) / 8;
+  assert.ok(total < targetBytes && total > targetBytes * 0.9);
+});
+
+test("目標超過時は必ずビットレートを下げ、下限に達したら打ち切る", () => {
+  const base = { targetBytes: 1_000_000, duration: 10, audioBitrate: 0 };
+  assert.ok(retryBitrate({ ...base, previous: 800_000, actualBytes: 1_000_001 }) <= 720_000);
+  assert.ok(retryBitrate({ ...base, previous: 800_000, actualBytes: 2_000_000 }) < 400_000);
+  assert.equal(retryBitrate({ ...base, previous: 50_000, actualBytes: 2_000_000 }), null);
+});
+
+test("目標サイズに対してビットレートが不足するときだけ解像度を下げる", () => {
+  assert.deepEqual(dimensionsForBitrate(1920, 1080, 30, 4_000_000), { width: 1920, height: 1080 });
+  assert.deepEqual(dimensionsForBitrate(1920, 1080, 30, 1_000_000), { width: 1280, height: 720 });
+  assert.deepEqual(dimensionsForBitrate(1080, 1920, 30, 400_000), { width: 480, height: 854 });
+  assert.deepEqual(dimensionsForBitrate(320, 180, 30, 50_000), { width: 320, height: 180 });
 });

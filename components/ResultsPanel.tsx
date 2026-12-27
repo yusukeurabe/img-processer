@@ -4,17 +4,24 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/components/LanguageProvider";
 import { formatBytes, outputFileName } from "@/lib/imageProcessor";
 import { buildZip, downloadBlob, uniqueNames } from "@/lib/zip";
-import { FORMAT_EXTENSION, type ImageItem, type OutputFormat } from "@/lib/types";
+import { FORMAT_EXTENSION, type MediaItem, type OutputFormat } from "@/lib/types";
 
 // 実際にエンコードされた形式から拡張子を決める。Safari の WebP→PNG フォールバックや、
 // 処理後に出力形式を切り替えた場合でも中身と拡張子が一致するようにする
-function actualFormat(item: ImageItem, fallback: OutputFormat): OutputFormat {
+function actualFormat(item: MediaItem, fallback: OutputFormat): OutputFormat {
   const type = item.result?.blob.type;
   return type && type in FORMAT_EXTENSION ? (type as OutputFormat) : fallback;
 }
 
+function resultFileName(item: MediaItem, format: OutputFormat): string {
+  const { name } = item.source.file;
+  return item.kind === "video"
+    ? `${name.replace(/\.[^.]+$/, "")}_processed.mp4`
+    : outputFileName(name, actualFormat(item, format));
+}
+
 type Props = {
-  items: ImageItem[];
+  items: MediaItem[];
   format: OutputFormat;
 };
 
@@ -22,7 +29,7 @@ function ResultRow({
   item,
   downloadName,
 }: {
-  item: ImageItem;
+  item: MediaItem;
   downloadName: string;
 }) {
   const { t } = useI18n();
@@ -40,11 +47,13 @@ function ResultRow({
   }, [result]);
 
   if (item.status === "error") {
+    const videoErrors: Record<string, string> = t.video.errors;
     return (
       <div className="py-3 text-sm min-w-0">
         <div className="truncate">{item.source.file.name}</div>
         <div className="text-red-600 dark:text-red-400 text-xs mt-0.5">
-          {item.error ?? t.app.processFailed}
+          {(item.kind === "video" && item.error && videoErrors[item.error]) ||
+            (item.error ?? t.app.processFailed)}
         </div>
       </div>
     );
@@ -55,12 +64,23 @@ function ResultRow({
 
   return (
     <div className="flex items-center gap-3 py-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={previewUrl}
-        alt={downloadName}
-        className="h-12 w-12 rounded-lg object-cover shrink-0"
-      />
+      {item.kind === "video" ? (
+        <video
+          src={`${previewUrl}#t=0.1`}
+          aria-label={downloadName}
+          controls
+          preload="metadata"
+          playsInline
+          className="w-20 sm:w-40 max-h-40 rounded-lg bg-black shrink-0"
+        />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={previewUrl}
+          alt={downloadName}
+          className="h-12 w-12 rounded-lg object-cover shrink-0"
+        />
+      )}
       <div className="min-w-0 flex-1 text-sm">
         <div className="truncate">{downloadName}</div>
         <div className="text-xs text-neutral-500 tabular-nums mt-0.5">
@@ -75,7 +95,19 @@ function ResultRow({
         </div>
         {result.metTargetSize === false && (
           <div className="text-xs text-amber-600 mt-0.5">
-            {t.results.missedTarget}
+            {item.kind === "video"
+              ? t.results.missedVideoTarget
+              : t.results.missedTarget}
+          </div>
+        )}
+        {item.kind === "video" && reduction <= 0 && (
+          <div className="text-xs text-amber-600 mt-0.5">
+            {t.results.notSmaller}
+          </div>
+        )}
+        {result.audioDropped && (
+          <div className="text-xs text-amber-600 mt-0.5">
+            {t.results.audioDropped}
           </div>
         )}
       </div>
@@ -100,7 +132,7 @@ export function ResultsPanel({ items, format }: Props) {
   );
   const done = shown.filter((i) => i.result !== null);
   const names = uniqueNames(
-    done.map((i) => outputFileName(i.source.file.name, actualFormat(i, format))),
+    done.map((i) => resultFileName(i, format)),
   );
   const nameById = new Map<string, string>();
   done.forEach((item, idx) => nameById.set(item.id, names[idx]));
@@ -114,11 +146,13 @@ export function ResultsPanel({ items, format }: Props) {
       const blob = await buildZip(
         done.flatMap((item) =>
           item.result
-            ? [{ name: nameById.get(item.id) ?? "image", blob: item.result.blob }]
+            ? [{ name: nameById.get(item.id) ?? "file", blob: item.result.blob }]
             : [],
         ),
       );
-      downloadBlob(blob, "images_processed.zip");
+      downloadBlob(blob, done.some((i) => i.kind === "video")
+          ? "files_processed.zip"
+          : "images_processed.zip");
     } catch {
       setZipFailed(true);
     } finally {

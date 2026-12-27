@@ -2,13 +2,12 @@
 
 import { useRef } from "react";
 import { useI18n } from "@/components/LanguageProvider";
-import type { ImageItem } from "@/lib/types";
-
-// 一部環境ではMIMEタイプが空になるため、拡張子でも判定する（ImageDropzoneと同じ基準）
-const IMAGE_EXTS = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?|svg)$/i;
+import { ACCEPT_MEDIA, isMediaFile } from "@/lib/fileTypes";
+import type { MediaItem } from "@/lib/types";
+import { formatDuration } from "@/lib/videoProcessor";
 
 type Props = {
-  items: ImageItem[];
+  items: MediaItem[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onRemove: (id: string) => void;
@@ -42,12 +41,29 @@ export function ThumbnailStrip({
                   : "border-transparent hover:border-neutral-300 dark:hover:border-neutral-600",
               ].join(" ")}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.source.url}
-                alt={item.source.file.name}
-                className="h-full w-full object-cover"
-              />
+              {item.kind === "video" ? (
+                <>
+                  <video
+                    // Safari は時刻を指定しないと先頭フレームを描画しない
+                    src={`${item.source.url}#t=0.1`}
+                    aria-label={item.source.file.name}
+                    preload="metadata"
+                    muted
+                    playsInline
+                    className="h-full w-full object-cover bg-neutral-300 dark:bg-neutral-700"
+                  />
+                  <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px] leading-4 text-white tabular-nums">
+                    {formatDuration(item.source.duration)}
+                  </span>
+                </>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.source.url}
+                  alt={item.source.file.name}
+                  className="h-full w-full object-cover"
+                />
+              )}
             </button>
             <button
               type="button"
@@ -85,13 +101,11 @@ export function ThumbnailStrip({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={ACCEPT_MEDIA}
         multiple
         className="hidden"
         onChange={(e) => {
-          const files = Array.from(e.target.files ?? []).filter(
-            (f) => f.type.startsWith("image/") || IMAGE_EXTS.test(f.name),
-          );
+          const files = Array.from(e.target.files ?? []).filter(isMediaFile);
           if (files.length > 0) onAddFiles(files);
           e.target.value = "";
         }}

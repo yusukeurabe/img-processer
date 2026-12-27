@@ -36,6 +36,31 @@ export type ProcessResult = {
   height: number;
   /** targetSizeKB 指定時のみ設定: 目標サイズ以下に収まったか */
   metTargetSize?: boolean;
+  /** 動画のみ: 元に音声があるのに出力へ含められなかったか */
+  audioDropped?: boolean;
+};
+
+export type VideoQuality = "high" | "balanced" | "small";
+
+/** 短辺の上限（px）。null なら元の解像度のまま */
+export type VideoResolution = 1080 | 720 | 480 | null;
+
+export type VideoOptions = {
+  quality: VideoQuality;
+  maxShortSide: VideoResolution;
+  /** 目標ファイルサイズ（MB）。指定時は quality の代わりにビットレートを逆算する */
+  targetSizeMB: number | null;
+};
+
+export type VideoErrorCode = "undecodable" | "unencodable";
+
+export type VideoSource = {
+  file: File;
+  url: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  /** 秒 */
+  duration: number;
 };
 
 export type SourceImage = {
@@ -48,8 +73,15 @@ export type SourceImage = {
 
 export type ItemStatus = "idle" | "processing" | "done" | "error";
 
-export type ImageItem = {
+type ItemBase = {
   id: string;
+  status: ItemStatus;
+  result: ProcessResult | null;
+  error: string | null;
+};
+
+export type ImageItem = ItemBase & {
+  kind: "image";
   source: SourceImage;
   /** 画像ごとのリサイズ指定。初期値は元寸法 */
   resize: ResizeOptions;
@@ -57,10 +89,14 @@ export type ImageItem = {
   percentCrop: PercentCrop | null;
   /** ピクセル換算の切り抜き範囲。初期値は画像全体 */
   cropArea: CropArea | null;
-  status: ItemStatus;
-  result: ProcessResult | null;
-  error: string | null;
 };
+
+export type VideoItem = ItemBase & {
+  kind: "video";
+  source: VideoSource;
+};
+
+export type MediaItem = ImageItem | VideoItem;
 
 export const FORMAT_LABEL: Record<OutputFormat, string> = {
   "image/jpeg": "JPEG",

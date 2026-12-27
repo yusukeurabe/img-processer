@@ -2,15 +2,13 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useI18n } from "@/components/LanguageProvider";
+import { ACCEPT_MEDIA, isMediaFile } from "@/lib/fileTypes";
 
 type Props = {
   onFiles: (files: File[]) => void;
 };
 
-// 一部環境のドラッグ&ドロップではMIMEタイプが空になるため、拡張子でも判定する
-const IMAGE_EXTS = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?|svg)$/i;
-
-export function ImageDropzone({ onFiles }: Props) {
+export function MediaDropzone({ onFiles }: Props) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -18,14 +16,12 @@ export function ImageDropzone({ onFiles }: Props) {
   const handleFiles = useCallback(
     (files: FileList | null) => {
       if (!files || files.length === 0) return;
-      const images = Array.from(files).filter(
-        (f) => f.type.startsWith("image/") || IMAGE_EXTS.test(f.name),
-      );
-      if (images.length === 0) {
-        alert(t.dropzone.onlyImages);
+      const accepted = Array.from(files).filter(isMediaFile);
+      if (accepted.length === 0) {
+        alert(t.dropzone.onlyMedia);
         return;
       }
-      onFiles(images);
+      onFiles(accepted);
     },
     [onFiles, t],
   );
@@ -72,7 +68,7 @@ export function ImageDropzone({ onFiles }: Props) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={ACCEPT_MEDIA}
         multiple
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
